@@ -20,6 +20,10 @@ RUN set -euo pipefail; \
         kmahjongg kmines kpat neochat \
         libreoffice-core \
         orca brltty speech-dispatcher \
+        plasma-discover plasma-welcome \
+        kwrite krfb kfind kcharselect \
+        kdebugsettings kjournald khelpcenter \
+        filelight kde-partitionmanager \
     ); \
     TO_REMOVE=(); \
     for pkg in "${REMOVE_CANDIDATES[@]}"; do \

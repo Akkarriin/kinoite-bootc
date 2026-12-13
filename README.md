@@ -14,7 +14,7 @@
   - 基础工具与 Rust 宿主编译支持：`zsh`、`wl-clipboard`、`lsof`、`mtr`、`gcc`、`gcc-c++`、`make`、`mold`、`pkgconf-pkg-config`、`openssl-devel`
   - 预置 Homebrew：集成 `ghcr.io/ublue-os/brew:latest`，仅启用首次开机离线解压服务 `brew-setup.service`（已关闭后台自动更新定时器）
 - **移除的预装软件**
-  - Firefox、IBus、Akonadi/KMail、Dragon/Elisa、Gwenview/Okular/Kolourpaint、LibreOffice、无障碍语音组件等
+  - Firefox、IBus、Akonadi/KMail、Discover 软件中心、Plasma Welcome、KWrite、KRfb、KFind、KCharSelect、KDebugSettings、KJournald、KHelpCenter、Filelight、KDE Partition Manager、无障碍语音组件等（保留 KDE Connect、Ark、Dolphin、Konsole、Spectacle 等核心组件）
 
 ## 切换与更新
 
