@@ -1,11 +1,14 @@
 FROM quay.io/fedora-ostree-desktops/kinoite:45
 
 LABEL org.opencontainers.image.source="https://github.com/Akkarriin/kinoite-bootc"
-LABEL org.opencontainers.image.description="Custom Fedora 45 Kinoite bootc image with Fcitx5 Rime, Steam, Waydroid, EAC Linux v2 baseline, and Rust/C build essentials"
+LABEL org.opencontainers.image.description="Custom Fedora 45 Kinoite bootc image with Fcitx5 Rime, Steam, Waydroid, Homebrew, EAC Linux v2 baseline, and Rust/C build essentials"
 LABEL org.opencontainers.image.licenses="MIT"
 
 # 1. 固化 EAC Linux v2 所需的内核安全基线参数（保留 Fedora 官方原版签名内核）
 COPY kargs.d/10-eac-security.toml /usr/lib/bootc/kargs.d/10-eac-security.toml
+
+# 2. 集成 Universal Blue 官方 Homebrew 离线组件（首次开机由 brew-setup.service 自动解压到 /var/home/linuxbrew/.linuxbrew）
+COPY --from=ghcr.io/ublue-os/brew:latest /system_files /
 
 # 2. 精简预装软件 + 安装系统层必备组件
 RUN set -euo pipefail; \
@@ -45,8 +48,10 @@ RUN set -euo pipefail; \
         # 轻量通用 C/C++ 编译与链接链（配合 mise/rustup 宿主机直接编译 Rust）
         gcc gcc-c++ make mold pkgconf-pkg-config openssl-devel; \
     \
-    # 启用 Waydroid 容器服务与 systemd-sysext（供 easyanticheat_eos 生成 .raw 扩展）
-    systemctl enable waydroid-container.service systemd-sysext.service; \
+    # 启用 Waydroid、systemd-sysext（供 easyanticheat_eos 生成 .raw 扩展）及 Homebrew 首次开机解压服务
+    # 故意不启用 brew-update.timer / brew-upgrade.timer，避免国内后台无代理自动更新失败
+    systemctl enable waydroid-container.service systemd-sysext.service brew-setup.service; \
+    systemctl disable brew-update.timer brew-upgrade.timer || true; \
     \
     # 清理构建期缓存与临时文件
     dnf5 clean all; \

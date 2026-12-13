@@ -12,6 +12,7 @@
   - 输入法：`fcitx5`、`fcitx5-chinese-addons`、`fcitx5-rime`、`librime-lua`、`librime-octagram`、`kcm-fcitx5`
   - 游戏与安卓容器：`steam`（仅启用 `rpmfusion-nonfree-steam`）、`waydroid`（已启用 `waydroid-container.service`）、`passt`、`bubblewrap`
   - 基础工具与 Rust 宿主编译支持：`zsh`、`wl-clipboard`、`lsof`、`mtr`、`gcc`、`gcc-c++`、`make`、`mold`、`pkgconf-pkg-config`、`openssl-devel`
+  - 预置 Homebrew：集成 `ghcr.io/ublue-os/brew:latest`，仅启用首次开机离线解压服务 `brew-setup.service`（已关闭后台自动更新定时器）
 - **移除的预装软件**
   - Firefox、IBus、Akonadi/KMail、Dragon/Elisa、Gwenview/Okular/Kolourpaint、LibreOffice、无障碍语音组件等
 
