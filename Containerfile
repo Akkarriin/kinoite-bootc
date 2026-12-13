@@ -10,7 +10,7 @@ COPY kargs.d/10-eac-security.toml /usr/lib/bootc/kargs.d/10-eac-security.toml
 # 2. 集成 Universal Blue 官方 Homebrew 离线组件（首次开机由 brew-setup.service 自动解压到 /var/home/linuxbrew/.linuxbrew）
 COPY --from=ghcr.io/ublue-os/brew:latest /system_files /
 
-# 2. 精简预装软件 + 安装系统层必备组件
+# 3. 精简预装软件 + 同步用户态依赖 + 安装系统层必备组件
 RUN set -euo pipefail; \
     REMOVE_CANDIDATES=( \
         firefox firefox-langpacks fedora-bookmarks \
@@ -30,6 +30,11 @@ RUN set -euo pipefail; \
     if [ "${#TO_REMOVE[@]}" -gt 0 ]; then \
         dnf5 -y remove "${TO_REMOVE[@]}"; \
     fi; \
+    \
+    # 先同步全部用户态软件包（排除内核与引导组件，保留基础镜像的官方签名内核与 EAC v2 基线）
+    # 防止后续 dnf5 install 从 updates 源拉取新版库（如 kf6-kio-widgets）引发部分升级导致 ABI 错位
+    dnf5 -y upgrade \
+        --exclude='kernel,kernel-core,kernel-modules*,kernel-tools*,kernel-uki*,shim*,grub2*'; \
     \
     # 安装 fedora-workstation-repositories 以提供 rpmfusion-nonfree-steam 源
     dnf5 -y install fedora-workstation-repositories; \
@@ -57,5 +62,21 @@ RUN set -euo pipefail; \
     dnf5 clean all; \
     rm -rf /var/cache/libdnf5/* /var/tmp/* /tmp/*
 
-# 3. 验证镜像符合 bootc 启动规范
+# 4. 校验登录管理器、桌面及输入法关键二进制的动态库符号解析，防止部分升级导致黑屏
+RUN set -euo pipefail; \
+    for bin in \
+        /usr/libexec/plasma-login-greeter \
+        /usr/bin/plasma-login-wallpaper \
+        /usr/bin/plasmashell \
+        /usr/bin/kwin_wayland \
+        /usr/bin/fcitx5; do \
+        test -x "$bin"; \
+        out="$(ldd -r "$bin" 2>&1)"; \
+        if printf '%s\n' "$out" | grep -E 'undefined symbol|not found'; then \
+            echo "ERROR: broken dynamic linkage in $bin" >&2; \
+            exit 1; \
+        fi; \
+    done
+
+# 5. 验证镜像符合 bootc 启动规范
 RUN bootc container lint
