@@ -1,7 +1,7 @@
 FROM quay.io/fedora-ostree-desktops/kinoite:45
 
 LABEL org.opencontainers.image.source="https://github.com/Akkarriin/kinoite-bootc"
-LABEL org.opencontainers.image.description="Custom Fedora 45 Kinoite bootc image with Fcitx5 Rime, Steam, Waydroid, Homebrew, EAC Linux v2 baseline, and Rust/C build essentials"
+LABEL org.opencontainers.image.description="Custom Fedora 45 Kinoite bootc image with Fcitx5 Rime, LumineCapture, Waydroid, Homebrew, EAC Linux v2 baseline, and Rust/C build essentials"
 LABEL org.opencontainers.image.licenses="MIT"
 
 # 1. 固化 EAC Linux v2 所需的内核安全基线参数（保留 Fedora 官方原版签名内核）
@@ -41,22 +41,21 @@ RUN set -euo pipefail; \
     dnf5 -y upgrade \
         --exclude='kernel,kernel-core,kernel-modules*,kernel-tools*,kernel-uki*,shim*,grub2*'; \
     \
-    # 安装 fedora-workstation-repositories 以提供 rpmfusion-nonfree-steam 源，并临时接入 LumineCapture 官方 Copr
-    dnf5 -y install fedora-workstation-repositories; \
+    # 临时接入 LumineCapture 官方 Copr（装完立即删除 repo 文件，不残留第三方源配置）
     curl -fsSL "https://copr.fedorainfracloud.org/coprs/netflate/lumine-capture/repo/fedora-45/netflate-lumine-capture-fedora-45.repo" \
         -o /etc/yum.repos.d/_copr_lumine-capture.repo; \
     \
-    # 一次性安装系统层组件（仅临时启用 rpmfusion-nonfree-steam 与 LumineCapture Copr，不残留第三方源配置）
-    dnf5 -y --enablerepo=rpmfusion-nonfree-steam install \
+    # 一次性安装系统层组件（纯 64 位，零 RPM Fusion；Steam 交由 Flatpak 管理）
+    dnf5 -y install \
         # 中文输入法（需与 KDE Plasma 同层）
         fcitx5 fcitx5-chinese-addons fcitx5-rime \
         librime-lua librime-octagram kcm-fcitx5 \
         # 截图与离线 PP-OCRv5（替代 Spectacle）
         lumine-capture \
-        # 游戏与安卓容器
-        steam waydroid \
-        # UU 加速器 rootless 网络隔离 + EAC Linux v2 sysext 必需依赖
-        passt bubblewrap e2fsprogs \
+        # 手柄 udev 规则（供 Flatpak Steam / Heroic / Lutris 共用）+ 安卓容器
+        steam-devices waydroid \
+        # UU 加速器隔离 + EAC Linux v2 sysext 必需依赖
+        bubblewrap e2fsprogs \
         # 日常基础工具
         zsh wl-clipboard lsof mtr \
         # 轻量通用 C/C++ 编译与链接链（配合 mise/rustup 宿主机直接编译 Rust）

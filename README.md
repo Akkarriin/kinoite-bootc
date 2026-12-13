@@ -11,7 +11,7 @@
 - **系统层新增组件**
   - 输入法：`fcitx5`、`fcitx5-chinese-addons`、`fcitx5-rime`、`librime-lua`、`librime-octagram`、`kcm-fcitx5`
   - 截图与离线 OCR：`lumine-capture`（来自官方 Copr `netflate/lumine-capture`，内置 PP-OCRv5，替代 Spectacle）
-  - 游戏与安卓容器：`steam`（仅启用 `rpmfusion-nonfree-steam`）、`waydroid`（已启用 `waydroid-container.service`）、`passt`、`bubblewrap`
+  - 游戏与安卓容器：`steam-devices`（手柄 udev 规则，Steam 交由 Flatpak 管理，镜像保持纯 64 位无 RPM Fusion）、`waydroid`（已启用 `waydroid-container.service`）、`bubblewrap`
   - 基础工具与 Rust 宿主编译支持：`zsh`、`wl-clipboard`、`lsof`、`mtr`、`gcc`、`gcc-c++`、`make`、`mold`、`pkgconf-pkg-config`、`openssl-devel`
   - 预置 Homebrew：集成 `ghcr.io/ublue-os/brew:latest`，仅启用首次开机离线解压服务 `brew-setup.service`（已关闭后台自动更新定时器）
 - **移除的预装软件**
