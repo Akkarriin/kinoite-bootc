@@ -1,0 +1,80 @@
+name: Build and Push Kinoite Bootc Image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Containerfile'
+      - 'kargs.d/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+  schedule:
+    # 每周一北京时间 03:00 自动重建，跟进 Fedora 45 上游安全与内核更新
+    - cron: '0 19 * * 0'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-push:
+    name: Build and Push to GHCR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache
+          docker system prune -af || true
+          df -h
+
+      - name: Ensure Podman is available
+        run: |
+          if ! command -v podman >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+          sudo podman --version
+
+      - name: Compute image metadata
+        id: meta
+        run: |
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          DATE_TAG="45-$(date -u +%Y%m%d)"
+          echo "image=ghcr.io/${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+          echo "date_tag=${DATE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build bootc OCI image
+        run: |
+          sudo podman build \
+            --pull=newer \
+            --format=oci \
+            -t "${{ steps.meta.outputs.image }}:45" \
+            -t "${{ steps.meta.outputs.image }}:latest" \
+            -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date_tag }}" \
+            .
+
+      - name: Push OCI image with zstd:chunked
+        run: |
+          for tag in 45 latest "${{ steps.meta.outputs.date_tag }}"; do
+            sudo podman push \
+              --format=oci \
+              --compression-format=zstd:chunked \
+              "${{ steps.meta.outputs.image }}:${tag}"
+          done

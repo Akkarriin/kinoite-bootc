@@ -1,0 +1,56 @@
+FROM quay.io/fedora-ostree-desktops/kinoite:45
+
+LABEL org.opencontainers.image.source="https://github.com/Akkarriin/kinoite-bootc"
+LABEL org.opencontainers.image.description="Custom Fedora 45 Kinoite bootc image with Fcitx5 Rime, Steam, Waydroid, EAC Linux v2 baseline, and Rust/C build essentials"
+LABEL org.opencontainers.image.licenses="MIT"
+
+# 1. 固化 EAC Linux v2 所需的内核安全基线参数（保留 Fedora 官方原版签名内核）
+COPY kargs.d/10-eac-security.toml /usr/lib/bootc/kargs.d/10-eac-security.toml
+
+# 2. 精简预装软件 + 安装系统层必备组件
+RUN set -euo pipefail; \
+    REMOVE_CANDIDATES=( \
+        firefox firefox-langpacks fedora-bookmarks \
+        ibus ibus-libpinyin ibus-typing-booster ibus-anthy ibus-chewing \
+        kmail kaddressbook korganizer akonadi-server \
+        dragon elisa-player gwenview okular kolourpaint \
+        kmahjongg kmines kpat neochat \
+        libreoffice-core \
+        orca brltty speech-dispatcher \
+    ); \
+    TO_REMOVE=(); \
+    for pkg in "${REMOVE_CANDIDATES[@]}"; do \
+        if rpm -q "$pkg" &>/dev/null; then \
+            TO_REMOVE+=("$pkg"); \
+        fi; \
+    done; \
+    if [ "${#TO_REMOVE[@]}" -gt 0 ]; then \
+        dnf5 -y remove "${TO_REMOVE[@]}"; \
+    fi; \
+    \
+    # 安装 fedora-workstation-repositories 以提供 rpmfusion-nonfree-steam 源
+    dnf5 -y install fedora-workstation-repositories; \
+    \
+    # 一次性安装系统层组件（仅临时启用 rpmfusion-nonfree-steam，不残留 /etc/dnf 覆写）
+    dnf5 -y --enablerepo=rpmfusion-nonfree-steam install \
+        # 中文输入法（需与 KDE Plasma 同层）
+        fcitx5 fcitx5-chinese-addons fcitx5-rime \
+        librime-lua librime-octagram kcm-fcitx5 \
+        # 游戏与安卓容器
+        steam waydroid \
+        # UU 加速器 rootless 网络隔离 + EAC Linux v2 sysext 必需依赖
+        passt bubblewrap e2fsprogs \
+        # 日常基础工具
+        zsh wl-clipboard lsof mtr \
+        # 轻量通用 C/C++ 编译与链接链（配合 mise/rustup 宿主机直接编译 Rust）
+        gcc gcc-c++ make mold pkgconf-pkg-config openssl-devel; \
+    \
+    # 启用 Waydroid 容器服务与 systemd-sysext（供 easyanticheat_eos 生成 .raw 扩展）
+    systemctl enable waydroid-container.service systemd-sysext.service; \
+    \
+    # 清理构建期缓存与临时文件
+    dnf5 clean all; \
+    rm -rf /var/cache/libdnf5/* /var/tmp/* /tmp/*
+
+# 3. 验证镜像符合 bootc 启动规范
+RUN bootc container lint
