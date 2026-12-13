@@ -21,6 +21,7 @@ RUN set -euo pipefail; \
         libreoffice-core \
         orca brltty speech-dispatcher \
         plasma-discover plasma-welcome \
+        spectacle \
         kwrite krfb kfind kcharselect \
         kdebugsettings kjournald khelpcenter \
         filelight kde-partitionmanager \
@@ -40,14 +41,18 @@ RUN set -euo pipefail; \
     dnf5 -y upgrade \
         --exclude='kernel,kernel-core,kernel-modules*,kernel-tools*,kernel-uki*,shim*,grub2*'; \
     \
-    # 安装 fedora-workstation-repositories 以提供 rpmfusion-nonfree-steam 源
+    # 安装 fedora-workstation-repositories 以提供 rpmfusion-nonfree-steam 源，并临时接入 LumineCapture 官方 Copr
     dnf5 -y install fedora-workstation-repositories; \
+    curl -fsSL "https://copr.fedorainfracloud.org/coprs/netflate/lumine-capture/repo/fedora-45/netflate-lumine-capture-fedora-45.repo" \
+        -o /etc/yum.repos.d/_copr_lumine-capture.repo; \
     \
-    # 一次性安装系统层组件（仅临时启用 rpmfusion-nonfree-steam，不残留 /etc/dnf 覆写）
+    # 一次性安装系统层组件（仅临时启用 rpmfusion-nonfree-steam 与 LumineCapture Copr，不残留第三方源配置）
     dnf5 -y --enablerepo=rpmfusion-nonfree-steam install \
         # 中文输入法（需与 KDE Plasma 同层）
         fcitx5 fcitx5-chinese-addons fcitx5-rime \
         librime-lua librime-octagram kcm-fcitx5 \
+        # 截图与离线 PP-OCRv5（替代 Spectacle）
+        lumine-capture \
         # 游戏与安卓容器
         steam waydroid \
         # UU 加速器 rootless 网络隔离 + EAC Linux v2 sysext 必需依赖
@@ -56,6 +61,7 @@ RUN set -euo pipefail; \
         zsh wl-clipboard lsof mtr \
         # 轻量通用 C/C++ 编译与链接链（配合 mise/rustup 宿主机直接编译 Rust）
         gcc gcc-c++ make mold pkgconf-pkg-config openssl-devel; \
+    rm -f /etc/yum.repos.d/_copr_lumine-capture.repo; \
     \
     # 启用 Waydroid、systemd-sysext（供 easyanticheat_eos 生成 .raw 扩展）及 Homebrew 首次开机解压服务
     # 故意不启用 brew-update.timer / brew-upgrade.timer，避免国内后台无代理自动更新失败
@@ -73,7 +79,8 @@ RUN set -euo pipefail; \
         /usr/bin/plasma-login-wallpaper \
         /usr/bin/plasmashell \
         /usr/bin/kwin_wayland \
-        /usr/bin/fcitx5; do \
+        /usr/bin/fcitx5 \
+        /usr/bin/lumine-capture; do \
         test -x "$bin"; \
         out="$(ldd -r "$bin" 2>&1)"; \
         if printf '%s\n' "$out" | grep -E 'undefined symbol|not found'; then \
